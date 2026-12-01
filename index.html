@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Doto:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{
     --azul:#0057B8; --laranja:#FF6B2B; --rosa:#FF3E8A;
@@ -258,7 +257,7 @@
       <section class="tela" data-screen="final">
         <span class="selo-fim">✓ tudo pronto</span>
         <h2 class="titulo">Terminou</h2>
-        <p class="intro-f">Você acabou de montar o contexto do seu Projeto no Claude. Baixa os arquivos abaixo, a gente sobe cada um no momento certo, ao vivo. Cada um vai pra um lugar diferente, por isso ficam separados.</p>
+        <p class="intro-f">Você acabou de montar o contexto do seu Projeto no Claude. Baixa os dois arquivos abaixo e guarda pra usar no dia: um junta a sua empresa e o seu público, o outro é o seu tom de voz.</p>
         <div class="downloads">
           <button class="btn-dl dl-empresa" data-pdf="empresa">
             <span class="dl-ic" data-num>1</span>
@@ -336,10 +335,10 @@
   };
   var FLOW = { trabalho:["b1","b2","b3"], pessoal:["b1","b3"] };
   var DL_LABEL = {
-    trabalho:{empresa:"PDF da empresa", publico:"PDF do público", tom:"PDF do tom de voz"},
-    pessoal: {empresa:"PDF do projeto", tom:"PDF do tom de voz"}
+    trabalho:{empresa:"Sobre a empresa", tom:"Tom de voz"},
+    pessoal: {empresa:"Sobre o projeto", tom:"Tom de voz"}
   };
-  var FINAL = { trabalho:[{pdf:"empresa",num:1},{pdf:"publico",num:2},{pdf:"tom",num:3}], pessoal:[{pdf:"empresa",num:1},{pdf:"tom",num:2}] };
+  var FINAL = { trabalho:[{pdf:"empresa",num:1,rot:"empresa + público"},{pdf:"tom",num:2,rot:"tom de voz"}], pessoal:[{pdf:"empresa",num:1,rot:"seu projeto"},{pdf:"tom",num:2,rot:"tom de voz"}] };
   var PDFMETA = {
     trabalho:{
       empresa:{titulo:"Empresa", rotulo:"SUA EMPRESA, O QUE OFERECE E AS DÚVIDAS FREQUENTES", nome:"empresa.pdf", key:"b1"},
@@ -451,7 +450,7 @@
       t.classList.remove("hide");
       t.querySelector("[data-num]").textContent=item.num;
       t.querySelector("[data-dl]").textContent=L[item.pdf];
-      t.querySelector("[data-rot]").textContent="bloco "+item.num;
+      t.querySelector("[data-rot]").textContent=item.rot;
     });
     var mb=document.querySelector("[data-master]"); if(mb) mb.textContent=pick(MASTER);
   }
@@ -508,27 +507,29 @@
   function texto(k){ var v=(answers[k]||"").trim(); return v?v:"(ainda não preenchido)"; }
   function hexRGB(h){ h=h.replace("#",""); return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]; }
   function gerar(tipo){
-    if(!(window.jspdf && window.jspdf.jsPDF)){ alert("O gerador de PDF ainda está carregando. Tenta de novo em 1 segundo."); return; }
-    var meta=PDFMETA[mode][tipo]; if(!meta) return; var rgb=hexRGB(CORES[tipo]);
-    var jsPDF=window.jspdf.jsPDF, doc=new jsPDF({unit:"pt",format:"a4"});
-    var W=doc.internal.pageSize.getWidth(), M=52, y=124;
-    doc.setFillColor(rgb[0],rgb[1],rgb[2]); doc.rect(0,0,W,88,"F");
-    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
-    doc.text("DEVER DE CASA · CLAUDE NA PRÁTICA", M, 36);
-    doc.setFontSize(23); doc.text(meta.titulo, M, 66);
-    doc.setFillColor(rgb[0],rgb[1],rgb[2]); doc.rect(M,y-9,20,4,"F");
-    doc.setTextColor(rgb[0],rgb[1],rgb[2]); doc.setFont("helvetica","bold"); doc.setFontSize(12.5);
-    doc.text(meta.rotulo, M+28, y); y+=10;
-    doc.setDrawColor(228,232,239); doc.setLineWidth(1); doc.line(M,y,W-M,y); y+=20;
-    doc.setTextColor(20,28,40); doc.setFont("helvetica","normal"); doc.setFontSize(12);
-    var linhas=doc.splitTextToSize(texto(meta.key), W-M*2);
-    for(var i=0;i<linhas.length;i++){ if(y>782){doc.addPage(); y=64;} doc.text(linhas[i],M,y); y+=17; }
-    var H=doc.internal.pageSize.getHeight();
-    doc.setDrawColor(228,232,239); doc.setLineWidth(1); doc.line(M,H-54,W-M,H-54);
-    doc.setTextColor(105,117,133); doc.setFont("helvetica","normal"); doc.setFontSize(9);
-    doc.text("Monique Tecnologia  ·  Tecnologia na prática. Resultados na vida.", M, H-36);
-    doc.text("Material do participante. Uso pessoal.", M, H-24);
-    doc.save(meta.nome);
+    var parts=[], nome;
+    if(tipo==="empresa"){
+      if(mode==="trabalho"){
+        parts.push("# Sobre a empresa\n");
+        parts.push("## Minha empresa\n"+texto("b1")+"\n");
+        parts.push("## Para quem eu vendo\n"+texto("b2")+"\n");
+        nome="sobre-a-empresa-workshop-claude-moniquetecnologia.md";
+      } else {
+        parts.push("# Sobre o meu projeto\n");
+        parts.push(texto("b1")+"\n");
+        nome="sobre-o-projeto-workshop-claude-moniquetecnologia.md";
+      }
+    } else {
+      parts.push("# Tom de voz\n");
+      parts.push(texto("b3")+"\n");
+      nome="tom-de-voz-workshop-claude-moniquetecnologia.md";
+    }
+    parts.push("\n---\nWorkshop Claude · @moniquetecnologia\n");
+    var blob=new Blob([parts.join("\n")], {type:"text/markdown;charset=utf-8"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url; a.download=nome;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
   }
 
   window.__irPara=irPara; window.__setMode=setMode; window.__gerar=gerar;
